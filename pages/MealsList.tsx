@@ -14,6 +14,7 @@ const MealsList: React.FC<MealsListProps> = ({ lang, onEdit }) => {
   const t = (key: string) => translate(key, lang);
   const [meals, setMeals] = useState<Meal[]>([]);
   const [loading, setLoading] = useState(true);
+  const [filter, setFilter] = useState<'all' | 'active' | 'inactive'>('all');
 
   useEffect(() => {
     if (user) {
@@ -43,75 +44,135 @@ const MealsList: React.FC<MealsListProps> = ({ lang, onEdit }) => {
     await loadMeals();
   };
 
+  const filteredMeals = meals.filter(m => {
+    if (filter === 'active') return m.isActive;
+    if (filter === 'inactive') return !m.isActive;
+    return true;
+  });
+
   if (loading) {
     return (
       <div className="flex items-center justify-center py-20">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-orange-500"></div>
+        <div className="relative">
+          <div className="w-12 h-12 border-4 border-warm-200 rounded-full"></div>
+          <div className="w-12 h-12 border-4 border-warm-500 rounded-full border-t-transparent animate-spin absolute top-0 left-0"></div>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="space-y-5 animate-in fade-in duration-500">
+    <div className="space-y-6">
+      {/* Header */}
       <div className="flex justify-between items-end">
-        <h2 className="text-3xl font-black text-gray-900 tracking-tighter">{t('meals')}</h2>
-        <span className="text-[10px] font-black text-gray-400 mb-1">{meals.length} {t('meals').toUpperCase()}</span>
+        <div>
+          <h2 className="font-display text-3xl font-bold text-warm-800 flex items-center">
+            <span className="mr-3">📋</span>
+            {t('meals')}
+          </h2>
+          <p className="text-warm-400 text-sm mt-1">{meals.length} {lang === 'bg' ? 'ястия' : 'meals'}</p>
+        </div>
       </div>
 
+      {/* Filter tabs */}
+      <div className="flex space-x-2">
+        {[
+          { key: 'all', label: lang === 'bg' ? 'Всички' : 'All' },
+          { key: 'active', label: lang === 'bg' ? 'Активни' : 'Active' },
+          { key: 'inactive', label: lang === 'bg' ? 'Скрити' : 'Hidden' }
+        ].map(f => (
+          <button
+            key={f.key}
+            onClick={() => setFilter(f.key as any)}
+            className={`px-4 py-2 rounded-xl text-sm font-semibold transition-all ${
+              filter === f.key
+                ? 'bg-warm-500 text-white shadow-md'
+                : 'bg-white/50 text-warm-500 hover:bg-warm-100'
+            }`}
+          >
+            {f.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Meals list */}
       <div className="space-y-3">
-        {meals.map((meal) => (
-          <div key={meal.id} className={`bg-white p-5 rounded-2xl border transition-all ${meal.isActive ? 'border-gray-100 shadow-sm' : 'border-gray-200 opacity-60 bg-gray-50'}`}>
-            <div className="flex justify-between items-start mb-2">
+        {filteredMeals.map((meal, idx) => (
+          <div 
+            key={meal.id} 
+            className={`glass-warm rounded-2xl p-5 card-hover animate-slide-up ${!meal.isActive ? 'opacity-60' : ''}`}
+            style={{ animationDelay: `${idx * 0.05}s` }}
+          >
+            <div className="flex justify-between items-start mb-3">
               <div className="flex-1 mr-4">
-                <h3 className="font-bold text-gray-900 text-lg leading-tight">{meal.name}</h3>
-                <div className="flex flex-wrap gap-2 mt-2">
-                   <Badge label={t(meal.category)} color="orange" />
-                   <Badge label={t(meal.mealType)} color="blue" />
-                   <span className="text-[10px] text-gray-400 font-bold flex items-center">
-                     <svg className="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-                     {meal.cookingTime} {t('min')}
-                   </span>
+                <div className="flex items-center space-x-2 mb-2">
+                  <h3 className="font-display font-bold text-warm-800 text-lg">{meal.name}</h3>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <span className={`text-[10px] font-bold px-2.5 py-1 rounded-lg ${
+                    meal.category === 'Healthy' ? 'tag-healthy' :
+                    meal.category === 'Medium' ? 'tag-medium' : 'tag-junk'
+                  }`}>
+                    {t(meal.category)}
+                  </span>
+                  <span className="text-[10px] font-bold px-2.5 py-1 rounded-lg bg-blue-50 text-blue-600">
+                    {t(meal.mealType)}
+                  </span>
+                  <span className="text-[10px] text-warm-400 font-semibold flex items-center">
+                    <svg className="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    {meal.cookingTime} {t('min')}
+                  </span>
                 </div>
               </div>
+              
+              {/* Toggle button */}
               <button 
                 onClick={() => toggleActive(meal.id, meal.isActive)}
-                className={`px-2 py-1 text-[9px] font-black rounded-lg uppercase tracking-wider whitespace-nowrap ${meal.isActive ? 'bg-green-50 text-green-600' : 'bg-gray-200 text-gray-500'}`}
+                className={`relative w-12 h-7 rounded-full transition-all ${
+                  meal.isActive ? 'bg-sage-500' : 'bg-gray-300'
+                }`}
               >
-                {meal.isActive ? t('active') : t('inactive')}
+                <div className={`absolute top-1 w-5 h-5 bg-white rounded-full shadow-md transition-all ${
+                  meal.isActive ? 'left-6' : 'left-1'
+                }`}></div>
               </button>
             </div>
 
-            <div className="flex justify-end space-x-6 pt-3 border-t border-gray-50 mt-4">
+            {/* Actions */}
+            <div className="flex justify-end space-x-4 pt-3 border-t border-warm-100">
               <button 
                 onClick={() => onEdit(meal.id)}
-                className="text-xs font-black text-orange-500 uppercase tracking-widest hover:text-orange-600"
+                className="flex items-center space-x-1 text-xs font-bold text-warm-500 hover:text-warm-600 transition-all"
               >
-                {t('edit')}
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                </svg>
+                <span>{t('edit')}</span>
               </button>
               <button 
                 onClick={() => handleDelete(meal.id)}
-                className="text-xs font-black text-red-400 uppercase tracking-widest hover:text-red-500"
+                className="flex items-center space-x-1 text-xs font-bold text-red-400 hover:text-red-500 transition-all"
               >
-                {t('delete')}
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+                <span>{t('delete')}</span>
               </button>
             </div>
           </div>
         ))}
 
-        {meals.length === 0 && (
-          <div className="text-center py-20 bg-white rounded-3xl border border-dashed border-gray-200">
-            <span className="text-gray-300 font-bold uppercase">{t('nomeals')}</span>
+        {filteredMeals.length === 0 && (
+          <div className="text-center py-16 glass-warm rounded-3xl">
+            <span className="text-5xl mb-4 block">🍽️</span>
+            <p className="text-warm-400 font-semibold">{t('nomeals')}</p>
           </div>
         )}
       </div>
     </div>
   );
 };
-
-const Badge = ({ label, color }: { label: string, color: string }) => (
-  <span className={`text-[9px] font-black px-2 py-0.5 rounded-md uppercase tracking-wider ${color === 'orange' ? 'bg-orange-50 text-orange-500' : 'bg-blue-50 text-blue-500'}`}>
-    {label}
-  </span>
-);
 
 export default MealsList;

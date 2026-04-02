@@ -1,28 +1,127 @@
 <!DOCTYPE html>
 <html lang="bg">
   <head>
-    <!-- Google Analytics -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-8K67YJ934R"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-  gtag('config', 'G-8K67YJ934R');
-</script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Какво ще ядем? | What Are We Eating?</title>
     <meta name="description" content="Приложение за избор на ястие - спести време и реши какво да готвиш!" />
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍴</text></svg>" />
     <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Distinctive Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
-    <style>
-      body {
-        font-family: "Inter", sans-serif;
-        background-color: #f9fafb;
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;0,9..144,900;1,9..144,400&display=swap" rel="stylesheet" />
+    
+    <!-- Google Analytics -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-8K67YJ934R"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-8K67YJ934R');
+    </script>
+    
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              'display': ['Fraunces', 'serif'],
+              'body': ['Outfit', 'sans-serif'],
+            },
+            colors: {
+              'warm': {
+                50: '#FFF8F5',
+                100: '#FFEDE5',
+                200: '#FFD9C7',
+                300: '#FFB899',
+                400: '#FF8F5C',
+                500: '#FF6B35',
+                600: '#E85A2A',
+                700: '#C44A22',
+                800: '#9D3B1B',
+                900: '#7A2F15',
+              },
+              'cream': {
+                50: '#FFFDFB',
+                100: '#FFF9F3',
+                200: '#FFF3E8',
+                300: '#FFE8D4',
+                400: '#FFD4B0',
+              },
+              'sage': {
+                400: '#9CB686',
+                500: '#7FA668',
+                600: '#5C8A4A',
+              }
+            },
+            animation: {
+              'float': 'float 6s ease-in-out infinite',
+              'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+              'wiggle': 'wiggle 1s ease-in-out infinite',
+              'slide-up': 'slideUp 0.5s ease-out',
+              'slide-down': 'slideDown 0.3s ease-out',
+              'scale-in': 'scaleIn 0.3s ease-out',
+              'spin-slow': 'spin 3s linear infinite',
+              'bounce-soft': 'bounceSoft 2s ease-in-out infinite',
+              'glow': 'glow 2s ease-in-out infinite alternate',
+            },
+            keyframes: {
+              float: {
+                '0%, 100%': { transform: 'translateY(0px)' },
+                '50%': { transform: 'translateY(-10px)' },
+              },
+              wiggle: {
+                '0%, 100%': { transform: 'rotate(-3deg)' },
+                '50%': { transform: 'rotate(3deg)' },
+              },
+              slideUp: {
+                '0%': { transform: 'translateY(20px)', opacity: '0' },
+                '100%': { transform: 'translateY(0)', opacity: '1' },
+              },
+              slideDown: {
+                '0%': { transform: 'translateY(-10px)', opacity: '0' },
+                '100%': { transform: 'translateY(0)', opacity: '1' },
+              },
+              scaleIn: {
+                '0%': { transform: 'scale(0.9)', opacity: '0' },
+                '100%': { transform: 'scale(1)', opacity: '1' },
+              },
+              bounceSoft: {
+                '0%, 100%': { transform: 'translateY(0)' },
+                '50%': { transform: 'translateY(-5px)' },
+              },
+              glow: {
+                '0%': { boxShadow: '0 0 20px rgba(255, 107, 53, 0.3)' },
+                '100%': { boxShadow: '0 0 40px rgba(255, 107, 53, 0.6)' },
+              },
+            },
+            backgroundImage: {
+              'gradient-radial': 'radial-gradient(var(--tw-gradient-stops))',
+              'mesh-gradient': 'linear-gradient(135deg, #FFF8F5 0%, #FFE8D4 25%, #FFF3E8 50%, #FFEDE5 75%, #FFF8F5 100%)',
+            },
+          }
+        }
       }
+    </script>
+    
+    <style>
+      * {
+        font-family: 'Outfit', sans-serif;
+      }
+      
+      h1, h2, h3, .font-display {
+        font-family: 'Fraunces', serif;
+      }
+      
+      body {
+        background: linear-gradient(135deg, #FFF8F5 0%, #FFE8D4 50%, #FFF3E8 100%);
+        background-attachment: fixed;
+        min-height: 100vh;
+      }
+      
+      /* Custom scrollbar */
       .scrollbar-hide::-webkit-scrollbar {
         display: none;
       }
@@ -30,16 +129,169 @@
         -ms-overflow-style: none;
         scrollbar-width: none;
       }
-      @keyframes animate-in {
-        from { opacity: 0; transform: translateY(10px); }
-        to { opacity: 1; transform: translateY(0); }
+      
+      /* Glassmorphism */
+      .glass {
+        background: rgba(255, 255, 255, 0.7);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid rgba(255, 255, 255, 0.8);
       }
-      .animate-in {
-        animation: animate-in 0.3s ease-out;
+      
+      .glass-warm {
+        background: rgba(255, 248, 245, 0.85);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid rgba(255, 217, 199, 0.5);
+      }
+      
+      /* Gradient text */
+      .gradient-text {
+        background: linear-gradient(135deg, #FF6B35 0%, #E85A2A 50%, #FF8F5C 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+      }
+      
+      /* Organic shapes */
+      .blob {
+        border-radius: 60% 40% 30% 70% / 60% 30% 70% 40%;
+      }
+      
+      /* Button hover effect */
+      .btn-warm {
+        background: linear-gradient(135deg, #FF6B35 0%, #E85A2A 100%);
+        transition: all 0.3s ease;
+        position: relative;
+        overflow: hidden;
+      }
+      
+      .btn-warm::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+        transition: left 0.5s ease;
+      }
+      
+      .btn-warm:hover::before {
+        left: 100%;
+      }
+      
+      .btn-warm:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 30px rgba(255, 107, 53, 0.4);
+      }
+      
+      .btn-warm:active {
+        transform: translateY(0) scale(0.98);
+      }
+      
+      /* Card hover */
+      .card-hover {
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      }
+      
+      .card-hover:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 20px 40px rgba(255, 107, 53, 0.15);
+      }
+      
+      /* Input focus */
+      .input-warm:focus {
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(255, 107, 53, 0.2);
+        border-color: #FF6B35;
+      }
+      
+      /* Decorative elements */
+      .deco-circle {
+        position: absolute;
+        border-radius: 50%;
+        background: linear-gradient(135deg, rgba(255, 107, 53, 0.1) 0%, rgba(255, 143, 92, 0.05) 100%);
+        pointer-events: none;
+      }
+      
+      /* Page transitions */
+      .page-enter {
+        animation: slideUp 0.4s ease-out;
+      }
+      
+      /* Staggered animations */
+      .stagger-1 { animation-delay: 0.1s; }
+      .stagger-2 { animation-delay: 0.2s; }
+      .stagger-3 { animation-delay: 0.3s; }
+      .stagger-4 { animation-delay: 0.4s; }
+      
+      /* Winner card special */
+      .winner-card {
+        background: linear-gradient(135deg, #FFF8F5 0%, #FFE8D4 100%);
+        position: relative;
+        overflow: hidden;
+      }
+      
+      .winner-card::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        right: -50%;
+        width: 100%;
+        height: 100%;
+        background: radial-gradient(circle, rgba(255, 107, 53, 0.1) 0%, transparent 70%);
+        animation: float 6s ease-in-out infinite;
+      }
+      
+      /* Nav active indicator */
+      .nav-active {
+        position: relative;
+      }
+      
+      .nav-active::after {
+        content: '';
+        position: absolute;
+        bottom: -4px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 4px;
+        height: 4px;
+        background: #FF6B35;
+        border-radius: 50%;
+      }
+      
+      /* Spin button special */
+      .spin-btn {
+        background: linear-gradient(135deg, #FF6B35 0%, #E85A2A 50%, #FF8F5C 100%);
+        background-size: 200% 200%;
+        animation: gradientShift 3s ease infinite;
+      }
+      
+      @keyframes gradientShift {
+        0% { background-position: 0% 50%; }
+        50% { background-position: 100% 50%; }
+        100% { background-position: 0% 50%; }
+      }
+      
+      /* Tag pills */
+      .tag-healthy {
+        background: linear-gradient(135deg, #E8F5E9 0%, #C8E6C9 100%);
+        color: #2E7D32;
+      }
+      
+      .tag-medium {
+        background: linear-gradient(135deg, #FFF3E0 0%, #FFE0B2 100%);
+        color: #E65100;
+      }
+      
+      .tag-junk {
+        background: linear-gradient(135deg, #FFEBEE 0%, #FFCDD2 100%);
+        color: #C62828;
       }
     </style>
   </head>
-  <body>
+  <body class="antialiased">
     <div id="root"></div>
     <script type="module" src="/index.tsx"></script>
   </body>

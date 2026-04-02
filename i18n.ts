@@ -39,7 +39,7 @@ export const translations = {
   update: { en: 'Update Meal', bg: 'Обнови ястие' },
   cancel: { en: 'Cancel', bg: 'Отказ' },
   both: { en: 'Both', bg: 'И двете' },
-  min: { en: 'MIN', bg: 'МИН' },
+  min: { en: 'min', bg: 'мин' },
   
   // Status & Actions
   edit: { en: 'Edit', bg: 'Редактирай' },
