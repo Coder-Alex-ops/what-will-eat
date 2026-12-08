@@ -3,6 +3,7 @@ import { translate } from '../i18n';
 import { Language, Meal } from '../types';
 import { getMeals, deleteMeal, updateMeal } from '../services/storage';
 import { useAuth } from '../services/AuthContext';
+import StorageError from './StorageError';
 
 interface MealsListProps {
   lang: Language;
@@ -14,34 +15,45 @@ const MealsList: React.FC<MealsListProps> = ({ lang, onEdit }) => {
   const t = (key: string) => translate(key, lang);
   const [meals, setMeals] = useState<Meal[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [saveError, setSaveError] = useState(false);
   const [filter, setFilter] = useState<'all' | 'active' | 'inactive'>('all');
 
   useEffect(() => {
-    if (user) {
-      loadMeals();
-    }
+    loadMeals();
   }, [user]);
 
   const loadMeals = async () => {
-    if (!user) return;
     setLoading(true);
-    const loadedMeals = await getMeals(user.uid);
-    setMeals(loadedMeals);
-    setLoading(false);
+    setLoadError(false);
+    try {
+      setMeals(await getMeals(user?.uid));
+    } catch {
+      setLoadError(true);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleDelete = async (id: string) => {
-    if (!user) return;
-    if (confirm(t('confirmdelete'))) {
-      await deleteMeal(user.uid, id);
+    if (!confirm(t('confirmdelete'))) return;
+    setSaveError(false);
+    try {
+      await deleteMeal(user?.uid, id);
       await loadMeals();
+    } catch {
+      setSaveError(true);
     }
   };
 
   const toggleActive = async (id: string, current: boolean) => {
-    if (!user) return;
-    await updateMeal(user.uid, id, { isActive: !current });
-    await loadMeals();
+    setSaveError(false);
+    try {
+      await updateMeal(user?.uid, id, { isActive: !current });
+      await loadMeals();
+    } catch {
+      setSaveError(true);
+    }
   };
 
   const filteredMeals = meals.filter(m => {
@@ -61,8 +73,11 @@ const MealsList: React.FC<MealsListProps> = ({ lang, onEdit }) => {
     );
   }
 
+  if (loadError) return <StorageError lang={lang} retry={loadMeals} />;
+
   return (
     <div className="space-y-6">
+      {saveError && <StorageError lang={lang} />}
       {/* Header */}
       <div className="flex justify-between items-end">
         <div>

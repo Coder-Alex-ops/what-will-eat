@@ -17,27 +17,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Check for redirect result first
-    getRedirectResult(auth)
-      .then(async (result) => {
-        if (result?.user) {
-          await initializeUserMeals(result.user.uid);
-        }
-      })
-      .catch((error) => {
-        console.error('Redirect error:', error);
-      });
+    let authChange = 0;
+    getRedirectResult(auth).catch(() => console.error('Google sign-in redirect failed'));
 
-    // Listen for auth state changes
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
-      if (user) {
-        await initializeUserMeals(user.uid);
+      const currentChange = ++authChange;
+      try {
+        if (user) await initializeUserMeals(user.uid);
+      } catch {
+        console.error('Could not initialize account meals');
       }
+      if (currentChange !== authChange) return;
       setUser(user);
       setLoading(false);
     });
 
-    return unsubscribe;
+    return () => {
+      authChange++;
+      unsubscribe();
+    };
   }, []);
 
   const signInWithGoogle = async () => {
