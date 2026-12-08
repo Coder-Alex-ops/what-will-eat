@@ -3,6 +3,7 @@ import { translate } from '../i18n';
 import { Language, HistoryEntry } from '../types';
 import { getHistory, markAsCooked } from '../services/storage';
 import { useAuth } from '../services/AuthContext';
+import StorageError from './StorageError';
 
 interface HistoryProps {
   lang: Language;
@@ -13,25 +14,33 @@ const History: React.FC<HistoryProps> = ({ lang }) => {
   const t = (key: string) => translate(key, lang);
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [saveError, setSaveError] = useState(false);
 
   useEffect(() => {
-    if (user) {
-      loadHistory();
-    }
+    loadHistory();
   }, [user]);
 
   const loadHistory = async () => {
-    if (!user) return;
     setLoading(true);
-    const loadedHistory = await getHistory(user.uid);
-    setHistory(loadedHistory);
-    setLoading(false);
+    setLoadError(false);
+    try {
+      setHistory(await getHistory(user?.uid));
+    } catch {
+      setLoadError(true);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleMarkAsCooked = async (id: string) => {
-    if (!user) return;
-    await markAsCooked(user.uid, id);
-    await loadHistory();
+    setSaveError(false);
+    try {
+      await markAsCooked(user?.uid, id);
+      await loadHistory();
+    } catch {
+      setSaveError(true);
+    }
   };
 
   const formatDate = (dateStr: string) => {
@@ -81,8 +90,11 @@ const History: React.FC<HistoryProps> = ({ lang }) => {
     );
   }
 
+  if (loadError) return <StorageError lang={lang} retry={loadHistory} />;
+
   return (
     <div className="space-y-6">
+      {saveError && <StorageError lang={lang} />}
       {/* Header */}
       <div className="flex justify-between items-end">
         <div>

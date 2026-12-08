@@ -2,14 +2,13 @@ import React, { useState, useEffect } from 'react';
 import { Language } from './types';
 import { translate } from './i18n';
 import { AuthProvider, useAuth } from './services/AuthContext';
-import Login from './pages/Login';
 import Home from './pages/Home';
 import MealsList from './pages/MealsList';
 import AddMeal from './pages/AddMeal';
 import History from './pages/History';
 
 const AppContent: React.FC = () => {
-  const { user, loading, logout } = useAuth();
+  const { user, loading, logout, signInWithGoogle } = useAuth();
   const [lang, setLang] = useState<Language>(() => {
     const saved = localStorage.getItem('we_eating_lang');
     return (saved as Language) || 'bg';
@@ -72,12 +71,6 @@ const AppContent: React.FC = () => {
     );
   }
 
-  // Not logged in - show login page
-  if (!user) {
-    return <Login lang={lang} onToggleLang={toggleLang} />;
-  }
-
-  // Logged in - show main app
   return (
     <div className="min-h-screen flex flex-col pb-24 md:pb-0 md:pt-20 max-w-lg mx-auto relative">
       {/* Decorative background elements */}
@@ -94,19 +87,20 @@ const AppContent: React.FC = () => {
           </h1>
         </div>
         <div className="flex items-center space-x-3">
-          {user.photoURL && (
+          {user && (
             <button
               onClick={logout}
               className="relative group"
               title={t('logout')}
+              aria-label={t('logout')}
             >
-              <img 
-                src={user.photoURL} 
-                alt="Profile" 
-                className="w-10 h-10 rounded-2xl border-2 border-warm-200 shadow-md transition-all group-hover:border-warm-400 group-hover:scale-105"
-              />
-              <div className="absolute inset-0 bg-warm-500 bg-opacity-0 group-hover:bg-opacity-20 rounded-2xl transition-all flex items-center justify-center">
-                <svg className="w-5 h-5 text-white opacity-0 group-hover:opacity-100 transition-all" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              {user.photoURL ? (
+                <img src={user.photoURL} alt="" className="w-10 h-10 rounded-2xl border-2 border-warm-200 shadow-md" />
+              ) : (
+                <span className="block w-10 h-10 rounded-2xl bg-warm-500" />
+              )}
+              <div className="absolute inset-0 rounded-2xl transition-all flex items-center justify-center group-hover:bg-warm-600/70">
+                <svg className={`w-5 h-5 text-white transition-all ${user.photoURL ? 'opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
                 </svg>
               </div>
@@ -123,6 +117,14 @@ const AppContent: React.FC = () => {
 
       {/* Main Content */}
       <main className="flex-1 mt-20 px-4 py-6 w-full page-enter">
+        {!user && (
+          <aside className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl glass-warm px-4 py-3 text-sm text-warm-700">
+            <p><strong>{t('guestmode')}</strong><br />{t('gueststorage')}</p>
+            <button type="button" onClick={signInWithGoogle} className="bg-white rounded-xl px-3 py-2 font-semibold shadow-sm hover:bg-warm-100">
+              {t('signinwithgoogle')}
+            </button>
+          </aside>
+        )}
         {renderPage()}
       </main>
 
@@ -192,10 +194,15 @@ const NavButton = ({ active, onClick, label, icon, isCenter }: { active: boolean
   </button>
 );
 
+const Workspace: React.FC = () => {
+  const { user } = useAuth();
+  return <AppContent key={user?.uid ?? 'guest-workspace'} />;
+};
+
 const App: React.FC = () => {
   return (
     <AuthProvider>
-      <AppContent />
+      <Workspace />
     </AuthProvider>
   );
 };

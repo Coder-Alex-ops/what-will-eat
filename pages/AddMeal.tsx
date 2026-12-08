@@ -3,6 +3,7 @@ import { translate } from '../i18n';
 import { Language, Meal } from '../types';
 import { addMeal, updateMeal, getMeals } from '../services/storage';
 import { useAuth } from '../services/AuthContext';
+import StorageError from './StorageError';
 
 interface AddMealProps {
   lang: Language;
@@ -15,6 +16,9 @@ const AddMeal: React.FC<AddMealProps> = ({ lang, onSuccess, onCancel, editId }) 
   const { user } = useAuth();
   const t = (key: string) => translate(key, lang);
   const [loading, setLoading] = useState(false);
+  const [loadedEditId, setLoadedEditId] = useState<string>();
+  const [loadError, setLoadError] = useState(false);
+  const [saveError, setSaveError] = useState(false);
 
   const [formData, setFormData] = useState<Omit<Meal, 'id'>>({
     name: '',
@@ -30,16 +34,18 @@ const AddMeal: React.FC<AddMealProps> = ({ lang, onSuccess, onCancel, editId }) 
   });
 
   useEffect(() => {
-    if (editId && user) {
+    if (editId) {
       loadMealForEdit();
     }
   }, [editId, user]);
 
   const loadMealForEdit = async () => {
-    if (!user || !editId) return;
-    const meals = await getMeals(user.uid);
-    const meal = meals.find(m => m.id === editId);
-    if (meal) {
+    if (!editId) return;
+    setLoadError(false);
+    try {
+      const meals = await getMeals(user?.uid);
+      const meal = meals.find(m => m.id === editId);
+      if (!meal) throw new Error('Meal not found');
       setFormData({
         name: meal.name,
         category: meal.category,
@@ -52,25 +58,30 @@ const AddMeal: React.FC<AddMealProps> = ({ lang, onSuccess, onCancel, editId }) 
         notes: meal.notes || '',
         isActive: meal.isActive
       });
+      setLoadedEditId(editId);
+    } catch {
+      setLoadError(true);
     }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.name.trim() || !user) return;
+    if (loading || !formData.name.trim() || (editId && loadedEditId !== editId)) return;
 
     setLoading(true);
+    setSaveError(false);
     try {
       if (editId) {
-        await updateMeal(user.uid, editId, formData);
+        await updateMeal(user?.uid, editId, formData);
       } else {
-        await addMeal(user.uid, formData);
+        await addMeal(user?.uid, formData);
       }
       onSuccess();
-    } catch (error) {
-      console.error('Error saving meal:', error);
+    } catch {
+      setSaveError(true);
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
@@ -92,6 +103,8 @@ const AddMeal: React.FC<AddMealProps> = ({ lang, onSuccess, onCancel, editId }) 
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-5">
+        {loadError && <StorageError lang={lang} retry={loadMealForEdit} />}
+        {saveError && <StorageError lang={lang} />}
         {/* Name */}
         <div className="glass-warm rounded-2xl p-5">
           <label className="block text-xs font-bold text-warm-500 uppercase mb-2 tracking-widest">{t('name')}</label>
@@ -99,6 +112,7 @@ const AddMeal: React.FC<AddMealProps> = ({ lang, onSuccess, onCancel, editId }) 
             required
             type="text" 
             name="name"
+            maxLength={200}
             value={formData.name}
             onChange={handleChange}
             autoComplete="off"
@@ -256,7 +270,7 @@ const AddMeal: React.FC<AddMealProps> = ({ lang, onSuccess, onCancel, editId }) 
           </button>
           <button 
             type="submit"
-            disabled={loading || !formData.name.trim()}
+            disabled={loading || !formData.name.trim() || Boolean(editId && loadedEditId !== editId)}
             className="flex-[2] py-4 btn-warm text-white font-bold rounded-2xl shadow-lg transition-all active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center space-x-2"
           >
             {loading ? (

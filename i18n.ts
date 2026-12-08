@@ -67,8 +67,10 @@ export const translations = {
   // Auth
   signinwithgoogle: { en: 'Sign in with Google', bg: 'Вход с Google' },
   logout: { en: 'Logout', bg: 'Изход' },
-  loginsubtitle: { en: 'Plan your meals together', bg: 'Планирайте храненето заедно' },
-  loginprivacy: { en: 'Your data is private and secure', bg: 'Данните ви са защитени' }
+  guestmode: { en: 'Guest mode', bg: 'Режим за гости' },
+  gueststorage: { en: 'Meals and history stay with this browser.', bg: 'Ястията и историята са достъпни в този браузър.' },
+  storageerror: { en: 'Something went wrong with your meals or history. Please try again.', bg: 'Възникна проблем с ястията или историята. Опитайте отново.' },
+  tryagain: { en: 'Try again', bg: 'Опитайте отново' }
 };
 
 export const translate = (key: string, lang: Language) => {

@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { translate } from '../i18n';
 import { Language, Meal, Category } from '../types';
 import { getMeals, addHistoryEntry, markAsCooked } from '../services/storage';
 import { useAuth } from '../services/AuthContext';
+import StorageError from './StorageError';
 
 interface HomeProps {
   lang: Language;
@@ -20,24 +21,31 @@ const Home: React.FC<HomeProps> = ({ lang }) => {
   const [meals, setMeals] = useState<Meal[]>([]);
   const [loading, setLoading] = useState(true);
   const [spinningMeals, setSpinningMeals] = useState<string[]>([]);
+  const [loadError, setLoadError] = useState(false);
+  const [saveError, setSaveError] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const spinTimer = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
 
   useEffect(() => {
-    if (user) {
-      loadMeals();
-    }
+    loadMeals();
+    return () => clearInterval(spinTimer.current);
   }, [user]);
 
   const loadMeals = async () => {
-    if (!user) return;
     setLoading(true);
-    const loadedMeals = await getMeals(user.uid);
-    setMeals(loadedMeals);
-    setLoading(false);
+    setLoadError(false);
+    try {
+      setMeals(await getMeals(user?.uid));
+    } catch {
+      setLoadError(true);
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const handleSpin = async () => {
-    if (!user) return;
-    
+  const handleSpin = () => {
+    if (isSpinning || saving) return;
+    setSaveError(false);
     setIsSpinning(true);
     setWinner(null);
     setAlternatives([]);
@@ -59,13 +67,13 @@ const Home: React.FC<HomeProps> = ({ lang }) => {
     const interval = 100;
     let elapsed = 0;
     
-    const spinInterval = setInterval(() => {
+    spinTimer.current = setInterval(() => {
       const randomMeals = [...filtered].sort(() => 0.5 - Math.random()).slice(0, 3).map(m => m.name);
       setSpinningMeals(randomMeals);
       elapsed += interval;
       
       if (elapsed >= spinDuration) {
-        clearInterval(spinInterval);
+        clearInterval(spinTimer.current);
         finishSpin(filtered);
       }
     }, interval);
@@ -81,21 +89,33 @@ const Home: React.FC<HomeProps> = ({ lang }) => {
     setAlternatives(selectedAlts);
     setIsSpinning(false);
 
-    if (user) {
-      const entry = await addHistoryEntry(user.uid, {
+    setSaving(true);
+    try {
+      const entry = await addHistoryEntry(user?.uid, {
         mealId: selectedWinner.id,
         mealName: selectedWinner.name,
         mealType: mealType
       });
       setCurrentHistoryId(entry.id);
+    } catch {
+      setSaveError(true);
+    } finally {
+      setSaving(false);
     }
   };
 
   const handleCooked = async () => {
-    if (currentHistoryId && user) {
-      await markAsCooked(user.uid, currentHistoryId);
+    if (!currentHistoryId || saving) return;
+    setSaving(true);
+    setSaveError(false);
+    try {
+      await markAsCooked(user?.uid, currentHistoryId);
       setWinner(null);
       setAlternatives([]);
+    } catch {
+      setSaveError(true);
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -116,8 +136,11 @@ const Home: React.FC<HomeProps> = ({ lang }) => {
     );
   }
 
+  if (loadError) return <StorageError lang={lang} retry={loadMeals} />;
+
   return (
     <div className="flex flex-col space-y-6">
+      {saveError && <StorageError lang={lang} />}
       {/* Main Card */}
       <div className="glass-warm rounded-3xl p-6 shadow-xl card-hover">
         {/* Title */}
@@ -196,9 +219,9 @@ const Home: React.FC<HomeProps> = ({ lang }) => {
         {/* Spin Button */}
         <button 
           onClick={handleSpin}
-          disabled={isSpinning || filteredMealsCount === 0}
+          disabled={isSpinning || saving || filteredMealsCount === 0}
           className={`w-full py-5 rounded-2xl text-xl font-bold shadow-xl transition-all active:scale-[0.98] flex items-center justify-center space-x-3 ${
-            isSpinning || filteredMealsCount === 0 
+            isSpinning || saving || filteredMealsCount === 0
               ? 'bg-gray-200 text-gray-400 cursor-not-allowed' 
               : 'spin-btn text-white hover:shadow-2xl animate-glow'
           }`}
@@ -268,6 +291,7 @@ const Home: React.FC<HomeProps> = ({ lang }) => {
               <div className="flex space-x-3">
                 <button 
                   onClick={handleCooked}
+                  disabled={saving || !currentHistoryId}
                   className="flex-[2] bg-gradient-to-r from-sage-500 to-sage-600 hover:from-sage-600 hover:to-sage-700 text-white font-bold py-4 rounded-2xl transition-all shadow-lg hover:shadow-xl active:scale-[0.98] flex items-center justify-center space-x-2"
                 >
                   <span>✅</span>
